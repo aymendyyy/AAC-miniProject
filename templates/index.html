@@ -1,0 +1,264 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sorting Optimization Lab</title>
+  <style>
+    * { box-sizing: border-box; }
+    :root {
+      color-scheme: light;
+      font-family: system-ui, sans-serif;
+      color: #172b2a;
+      background: #f3f6f4;
+    }
+    body { margin: 0; }
+    main { max-width: 72rem; margin: auto; padding: 2.5rem 1rem; }
+    h1 { font-size: clamp(2rem, 5vw, 3.25rem); letter-spacing: -.045em; margin: 0 0 1.5rem; }
+    h2 { margin: 0 0 1rem; font-size: 1.3rem; }
+    h3 { margin: 1.25rem 0 .45rem; font-size: 1rem; }
+    .card {
+      background: white;
+      border: 1px solid #d4e1db;
+      border-radius: .9rem;
+      margin-bottom: 1rem;
+      padding: clamp(1rem, 4vw, 1.6rem);
+    }
+    form, .controls { display: flex; flex-wrap: wrap; align-items: end; gap: .85rem; }
+    form > div { flex: 1 1 12rem; }
+    form > .manual { flex-basis: 19rem; }
+    label { display: block; font-weight: 650; margin-bottom: .35rem; }
+    input, select, button { font: inherit; min-height: 2.7rem; border-radius: .45rem; padding: .55rem .7rem; }
+    input, select { width: 100%; border: 1px solid #8b9f97; color: inherit; background: white; }
+    button { border: 1px solid #146758; background: #146758; color: white; font-weight: 650; cursor: pointer; }
+    button:hover { background: #105548; }
+    button.secondary { color: #12594d; background: #eef6f2; }
+    button:disabled { opacity: .5; cursor: default; }
+    :focus-visible { outline: 3px solid #b06918; outline-offset: 3px; }
+    .note { color: #465b54; line-height: 1.55; }
+    .error { color: #a52020; }
+    .array {
+      background: #f0f5f2;
+      border-radius: .45rem;
+      padding: .75rem;
+      max-height: 9rem;
+      overflow: auto;
+      overflow-wrap: anywhere;
+      font-family: ui-monospace, Consolas, monospace;
+    }
+    .table-scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: .65rem .55rem; text-align: left; border-bottom: 1px solid #d4e1db; }
+    thead th { background: #eff5f1; font-size: .86rem; }
+    td { font-variant-numeric: tabular-nums; }
+    details { margin-top: .75rem; }
+    summary { cursor: pointer; font-weight: 650; }
+    #tiles { display: flex; gap: .4rem; flex-wrap: wrap; min-height: 2.5rem; }
+    #tiles span {
+      background: #eef5f1;
+      border: 1px solid #a5bfb5;
+      border-radius: .4rem;
+      padding: .35rem .55rem;
+      font-family: ui-monospace, Consolas, monospace;
+    }
+    #tiles .active { background: #ffe2a8; border-color: #a45a00; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Sorting Optimization Lab</h1>
+  <section class="card" aria-labelledby="dataset-title">
+    <h2 id="dataset-title">Dataset and algorithm</h2>
+    <form method="post" action="{{ url_for('home') }}">
+      <div>
+        <label for="dataset-type">Dataset type</label>
+        <select id="dataset-type" name="type">
+          {% for key, label in (('manual', 'Manual input'), ('random', 'Random array'),
+                                ('sorted', 'Sorted array'), ('reverse', 'Reverse-sorted array')) %}
+            <option value="{{ key }}" {% if form.type == key %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="manual" id="manual-field">
+        <label for="array">Integers, comma or space separated</label>
+        <input id="array" name="array" type="text" value="{{ form.array }}">
+      </div>
+      <div id="size-field">
+        <label for="size">Generated size (0–{{ max_size }})</label>
+        <input type="number" id="size" name="size" min="0" max="{{ max_size }}" step="1" value="{{ form.size }}">
+      </div>
+      <div>
+        <label for="algorithm">Algorithm</label>
+        <select id="algorithm" name="algorithm">
+          <option value="all" {% if form.algorithm == 'all' %}selected{% endif %}>Compare all four</option>
+          {% for key, info in algorithms.items() %}
+            <option value="{{ key }}" {% if form.algorithm == key %}selected{% endif %}>{{ info.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button type="submit">Run benchmark</button>
+    </form>
+    {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  </section>
+
+  {% if results %}
+    <section class="card" aria-labelledby="results-title">
+      <h2 id="results-title">Benchmark results</h2>
+      <h3>Original array ({{ original | length }} values)</h3>
+      <div class="array">[{{ original | join(', ') }}]</div>
+      <h3>Sorted array</h3>
+      <div class="array">[{{ results[0].sorted_array | join(', ') }}]</div>
+      <p class="note">Time is the mean of {{ repeats }} runs on fresh copies of the same input. Comparisons count value comparisons. Movements count writes to array slots, including two writes per swap and writes to Merge Sort’s temporary array.</p>
+      <div class="table-scroll" tabindex="0" aria-label="Sorting metrics and complexity">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Algorithm</th><th scope="col">Time (ms)</th>
+              <th scope="col">Comparisons</th><th scope="col">Movements</th>
+              <th scope="col">Swaps</th><th scope="col">Best time</th>
+              <th scope="col">Average time</th><th scope="col">Worst time</th>
+              <th scope="col">Auxiliary space</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in results %}
+              <tr>
+                <th scope="row">{{ row.name }}</th>
+                <td>{{ '%.6f' | format(row.time_ms) }}</td>
+                <td>{{ row.comparisons }}</td><td>{{ row.movements }}</td><td>{{ row.swaps }}</td>
+                <td>{{ row.best }}</td><td>{{ row.average }}</td><td>{{ row.worst }}</td><td>{{ row.space }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <details>
+        <summary>Optimization techniques</summary>
+        <ul>
+          {% for row in results %}<li><strong>{{ row.name }}</strong> — {{ row.optimization }}</li>{% endfor %}
+        </ul>
+      </details>
+    </section>
+    <section class="card" aria-labelledby="trace-title">
+      <h2 id="trace-title">Step-by-step visualization</h2>
+      {% if original | length > trace_limit %}
+        <p class="note">Run a dataset of at most {{ trace_limit }} values to view individual sorting steps.</p>
+      {% else %}
+        <div class="controls">
+          <div>
+            <label for="trace-algorithm">Replay algorithm</label>
+            <select id="trace-algorithm">
+              {% for row in results %}<option value="{{ row.algorithm }}">{{ row.name }}</option>{% endfor %}
+            </select>
+          </div>
+          <button type="button" class="secondary" id="load-trace">Show steps</button>
+        </div>
+        <p class="error" id="trace-error" role="alert" hidden></p>
+        <div id="trace" hidden>
+          <p><strong id="step-number"></strong> <span id="step-description"></span></p>
+          <div id="tiles" aria-label="Array at this step"></div>
+          <p class="controls">
+            <button type="button" class="secondary" id="previous">Previous</button>
+            <button type="button" class="secondary" id="play">Play</button>
+            <button type="button" class="secondary" id="next">Next</button>
+          </p>
+        </div>
+      {% endif %}
+    </section>
+  {% endif %}
+</main>
+<script>
+  const byId = (id) => document.getElementById(id);
+  const dataset = byId("dataset-type");
+  function updateDatasetFields() {
+    const manual = dataset.value === "manual";
+    byId("manual-field").hidden = !manual;
+    byId("size-field").hidden = manual;
+    byId("array").disabled = !manual;
+    byId("size").disabled = manual;
+    byId("size").required = !manual;
+  }
+  dataset.addEventListener("change", updateDatasetFields);
+  updateDatasetFields();
+
+  {% if results and original | length <= trace_limit %}
+    const original = {{ original | tojson }};
+    const load = byId("load-trace");
+    const previous = byId("previous");
+    const next = byId("next");
+    const play = byId("play");
+    const traceError = byId("trace-error");
+    let steps = [];
+    let index = 0;
+    let timer = null;
+
+    function showStep() {
+      const step = steps[index];
+      byId("step-number").textContent = `${index + 1} / ${steps.length}`;
+      byId("step-description").textContent = step.description;
+      byId("tiles").replaceChildren(...step.array.map((value, position) => {
+        const tile = document.createElement("span");
+        tile.textContent = value;
+        if (step.active.includes(position)) tile.classList.add("active");
+        return tile;
+      }));
+      previous.disabled = index === 0;
+      next.disabled = index === steps.length - 1;
+    }
+
+    function stop() {
+      clearInterval(timer);
+      timer = null;
+      play.textContent = "Play";
+    }
+
+    function advance() {
+      if (index < steps.length - 1) index++;
+      showStep();
+      if (index === steps.length - 1) stop();
+    }
+
+    previous.addEventListener("click", () => { index--; showStep(); });
+    next.addEventListener("click", advance);
+    play.addEventListener("click", () => {
+      if (timer !== null) {
+        stop();
+        return;
+      }
+      if (index === steps.length - 1) {
+        index = 0;
+        showStep();
+      }
+      timer = setInterval(advance, 450);
+      play.textContent = "Pause";
+    });
+
+    load.addEventListener("click", async () => {
+      stop();
+      load.disabled = true;
+      traceError.hidden = true;
+      byId("trace").hidden = true;
+      try {
+        const response = await fetch({{ url_for('visualize_algorithm') | tojson }}, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ array: original, algorithm: byId("trace-algorithm").value }),
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Unable to load steps.");
+        steps = data.steps;
+        index = 0;
+        showStep();
+        byId("trace").hidden = false;
+      } catch (error) {
+        traceError.textContent = error.message;
+        traceError.hidden = false;
+      } finally {
+        load.disabled = false;
+      }
+    });
+  {% endif %}
+</script>
+</body>
+</html>
