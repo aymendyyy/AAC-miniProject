@@ -1,0 +1,41 @@
+﻿<section class="replay" aria-labelledby="replay-title">
+  <header class="replay-heading">
+    <div>
+      <h2 id="replay-title">Step-by-step visualization</h2>
+      <p>{% if replay.kind == 'tree' %}Binary Search Tree · {{ form.operation | capitalize }} {{ form.key }}{% else %}{{ result.name }} · {{ replay.source }} → {{ replay.destination }}{% endif %}</p>
+    </div>
+      <output id="replay-count" for="replay-progress" aria-live="off">Step 1 of {{ replay.steps | length }}</output>
+  </header>
+  <div class="replay-surface" tabindex="0" aria-label="{{ 'Binary search tree' if replay.kind == 'tree' else 'Graph' }} diagram">
+    <canvas id="replay-diagram" aria-labelledby="replay-title" aria-describedby="replay-message"></canvas>
+  </div>
+  <ul class="replay-legend" aria-label="Diagram legend">
+    <li><span class="legend-active"></span>Current step</li>
+    {% if replay.kind == 'graph' and form.algorithm != 'dfs' %}<li><span class="legend-frontier"></span>Discovered</li>{% endif %}
+    <li><span class="legend-visited"></span>Visited</li>
+    {% if replay.kind == 'graph' %}
+      <li><span class="legend-path"></span>Result path</li>
+      <li>S = source · T = destination</li>
+    {% endif %}
+  </ul>
+  <p class="replay-message" id="replay-message" role="status">{{ replay.steps[0].message }}</p>
+  <div class="replay-controls">
+    <button type="button" class="secondary" id="replay-previous">Previous</button>
+    <button type="button" id="replay-play">Play</button>
+    <button type="button" class="secondary" id="replay-next">Next</button>
+    <div class="replay-slider">
+      <label for="replay-progress">Jump to step</label>
+      <input type="range" id="replay-progress" min="1" max="{{ replay.steps | length }}" value="1">
+    </div>
+    <div>
+      <label for="replay-speed">Speed</label>
+      <select id="replay-speed">
+        <option value="1400">Slow</option>
+        <option value="800" selected>Normal</option>
+        <option value="350">Fast</option>
+      </select>
+    </div>
+  </div>
+  <script type="application/json" id="replay-data">{{ replay | tojson }}</script>
+  <noscript><p>Enable JavaScript to play the visualization.</p></noscript>
+</section>

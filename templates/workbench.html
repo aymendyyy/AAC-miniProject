@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} · Advanced Algorithms and Complexity</title>
+  {% if replay %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='replay.css') }}">
+    <script src="{{ url_for('static', filename='replay.js') }}" defer></script>
+  {% endif %}
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 1rem/1.55 system-ui, sans-serif; color: #172b2a; background: #f3f6f4; }
+    main { max-width: 62rem; padding: 2rem 1rem; margin: auto; }
+    h1 { font-size: clamp(1.9rem, 5vw, 2.8rem); line-height: 1.15; margin: 0 0 1.25rem; }
+    h2 { font-size: 1.22rem; margin: 0 0 1rem; }
+    section { background: white; border: 1px solid #d4e1db; border-radius: .85rem; padding: clamp(1rem, 4vw, 1.5rem); margin-bottom: 1rem; }
+    .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr)); gap: 1rem; margin-bottom: 1rem; }
+    label { display: block; font-weight: 650; margin: 0 0 .35rem; }
+    input, textarea, select, button { font: inherit; border: 1px solid #8b9f97; border-radius: .45rem; padding: .55rem .7rem; color: inherit; }
+    input:not([type="checkbox"]), textarea, select { width: 100%; background: white; }
+    textarea { resize: vertical; font-family: ui-monospace, Consolas, monospace; }
+    button { background: #146758; color: white; border-color: #146758; cursor: pointer; font-weight: 650; }
+    button.secondary { background: #eef6f2; color: #12594d; }
+    fieldset { min-width: 0; border: 1px solid #d4e1db; border-radius: .45rem; margin: 0 0 1rem; padding: .8rem; }
+    form > button + fieldset { margin-top: 1rem; }
+    legend { padding: 0 .35rem; font-weight: 650; }
+    .hint { color: #465b54; margin: .35rem 0 1rem; }
+    .error { color: #a52020; }
+    dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); gap: .75rem; margin: 0; }
+    dt { font-weight: 650; }
+    dd { margin: 0; overflow-wrap: anywhere; }
+    .output { overflow-wrap: anywhere; }
+    :focus-visible { outline: 3px solid #b06918; outline-offset: 2px; }
+  </style>
+</head>
+<body>
+  <main>
+    {% include "project_nav.html" %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

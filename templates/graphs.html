@@ -1,0 +1,80 @@
+{% extends "workbench.html" %}
+{% block title %}Graph Algorithms{% endblock %}
+{% block content %}
+<h1>Graph Algorithms</h1>
+<section aria-labelledby="graph-workbench">
+  <h2 id="graph-workbench">Graph and algorithm</h2>
+  <form method="post" action="{{ url_for('graphs') }}">
+    <div class="fields">
+      <div>
+        <label for="vertices">Vertices</label>
+        <textarea id="vertices" name="vertices" rows="5" aria-describedby="vertices-hint">{{ form.vertices }}</textarea>
+        <p id="vertices-hint" class="hint">Separate vertex labels with commas or spaces.</p>
+      </div>
+      <div>
+        <label for="edges">Edges</label>
+        <textarea id="edges" name="edges" rows="5" aria-describedby="edges-hint">{{ form.edges }}</textarea>
+        <p id="edges-hint" class="hint">One edge per line, such as <code>A B 4</code>. Omit the weight to use 1. BFS and DFS ignore weights.</p>
+      </div>
+    </div>
+    <label><input type="checkbox" name="directed" value="yes"{% if directed %} checked{% endif %}> Directed graph</label>
+    <div class="fields">
+      <div>
+        <label for="algorithm">Algorithm</label>
+        <select id="algorithm" name="algorithm">
+          {% for key, info in algorithms.items() %}
+            <option value="{{ key }}"{% if form.algorithm == key %} selected{% endif %}>{{ info[0] }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="source">Source vertex</label>
+        <input id="source" name="source" list="vertex-options" value="{{ form.source }}">
+      </div>
+      <div>
+        <label for="destination">Destination vertex</label>
+        <input id="destination" name="destination" list="vertex-options" value="{{ form.destination }}">
+      </div>
+    </div>
+    <datalist id="vertex-options">
+      {% for vertex in vertices %}<option value="{{ vertex }}"></option>{% endfor %}
+    </datalist>
+    <button type="submit" name="action" value="run" formnovalidate>Run algorithm</button>
+
+    <fieldset>
+      <legend>Generate a random graph</legend>
+      <div class="fields">
+        <div>
+          <label for="vertex-count">Number of vertices</label>
+          <input id="vertex-count" name="vertex_count" type="number" min="1" max="{{ vertex_limit }}" value="{{ form.vertex_count }}">
+        </div>
+        <div>
+          <label for="edge-count">Number of edges</label>
+          <input id="edge-count" name="edge_count" type="number" min="0" max="{{ edge_limit }}" value="{{ form.edge_count }}">
+        </div>
+      </div>
+      <button type="submit" name="action" value="generate" class="secondary" formnovalidate>Generate graph</button>
+    </fieldset>
+  </form>
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+</section>
+{% if replay %}{% include "replay.html" %}{% endif %}
+{% if result %}
+<section aria-labelledby="graph-result">
+  <h2 id="graph-result">{{ result.name }}</h2>
+  <p class="output"><strong>{{ 'Settled vertices' if form.algorithm == 'dijkstra' else 'Traversal order' }}</strong> {{ result.order | join(' → ') }}</p>
+  <p class="output"><strong>{{ 'Shortest path' if form.algorithm == 'dijkstra' else 'Path to destination' }}</strong>
+    {% if result.path %}{{ result.path | join(' → ') }}{% else %}No path found.{% endif %}
+  </p>
+  {% if result.cost is not none %}<p><strong>Total cost</strong> {{ result.cost }}</p>{% endif %}
+  <dl>
+    <div><dt>Visited vertices</dt><dd>{{ result.order | length }}</dd></div>
+    <div><dt>Examined adjacency entries</dt><dd>{{ result.examined }}</dd></div>
+    <div><dt>Execution time</dt><dd>{{ result.elapsed }} ns</dd></div>
+    <div><dt>Time complexity</dt><dd>{{ result.time }}</dd></div>
+    <div><dt>Auxiliary space</dt><dd>{{ result.space }}</dd></div>
+    <div><dt>Graph storage</dt><dd>O(V + E)</dd></div>
+  </dl>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,6 @@
+<nav aria-label="Project sections" style="display: flex; flex-wrap: wrap; gap: .6rem 1.25rem; margin-bottom: 1.5rem">
+  {% for endpoint, label in [('home', 'Sorting'), ('searching', 'Searching'), ('graphs', 'Graph algorithms')] %}
+    <a href="{{ url_for(endpoint) }}"{% if request.endpoint == endpoint %} aria-current="page"{% endif %}
+       style="color: #146758; font-weight: {{ '750' if request.endpoint == endpoint else '600' }}">{{ label }}</a>
+  {% endfor %}
+</nav>

@@ -1,0 +1,80 @@
+{% extends "workbench.html" %}
+{% block title %}Searching{% endblock %}
+{% block content %}
+<h1>Searching</h1>
+<section aria-labelledby="search-workbench">
+  <h2 id="search-workbench">Dataset and operation</h2>
+  <form method="post" action="{{ url_for('searching') }}">
+    <label for="dataset">Dataset</label>
+    <textarea id="dataset" name="dataset" rows="5" aria-describedby="dataset-hint">{{ form.dataset }}</textarea>
+    <p id="dataset-hint" class="hint">Enter up to {{ limit }} integers separated by commas or spaces. For a hash table, you can also enter one <code>key=value</code> pair per line.</p>
+    <div class="fields">
+      <div>
+        <label for="structure">Data structure</label>
+        <select id="structure" name="structure">
+          {% for structure, name in structures.items() %}
+            <option value="{{ structure }}"{% if form.structure == structure %} selected{% endif %}>{{ name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="operation">Operation</label>
+        <select id="operation" name="operation">
+          {% for operation in ['search', 'insert', 'delete'] %}
+            <option value="{{ operation }}"{% if form.operation == operation %} selected{% endif %}>{{ operation | capitalize }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="key">Integer key</label>
+        <input id="key" name="key" value="{{ form.key }}">
+      </div>
+      <div>
+        <label for="value">Value for hash table insertion</label>
+        <input id="value" name="value" maxlength="80" value="{{ form.value }}" placeholder="Defaults to the key">
+      </div>
+    </div>
+    <button type="submit" name="action" value="run" formnovalidate>Run operation</button>
+
+    <fieldset>
+      <legend>Generate random data</legend>
+      <div class="fields">
+        <div>
+          <label for="size">Number of integers</label>
+          <input id="size" name="size" type="number" min="0" max="{{ limit }}" value="{{ form.size }}">
+        </div>
+      </div>
+      <button type="submit" name="action" value="generate" class="secondary" formnovalidate>Generate dataset</button>
+    </fieldset>
+  </form>
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+</section>
+{% if replay %}
+  {% include "replay.html" %}
+{% elif result and form.structure == 'bst' %}
+  <section aria-labelledby="replay-title">
+    <h2 id="replay-title">Step-by-step visualization</h2>
+    <p class="hint">Use a tree of at most {{ tree_replay_limit }} nodes to replay the operation.</p>
+  </section>
+{% endif %}
+{% if result %}
+<section aria-labelledby="search-result">
+  <h2 id="search-result">{{ result.status }}</h2>
+  <dl>
+    <div><dt>Key</dt><dd>{{ form.key }}</dd></div>
+    {% if result.detail is not none %}
+      {% if form.structure == 'linear' %}
+        <div><dt>Index (zero-based)</dt><dd>{{ result.detail }}</dd></div>
+      {% elif form.structure == 'hash' %}
+        <div><dt>Value</dt><dd>{{ result.detail if result.detail else '(empty)' }}</dd></div>
+      {% endif %}
+    {% endif %}
+    <div><dt>Key comparisons</dt><dd>{{ result.comparisons }}</dd></div>
+    <div><dt>Execution time</dt><dd>{{ result.elapsed }} ns</dd></div>
+    <div><dt>Time complexity</dt><dd>{{ result.time }}</dd></div>
+    <div><dt>Structure space</dt><dd>{{ result.space }}</dd></div>
+  </dl>
+  <p class="hint">Timing covers the selected operation after the structure is built. For a BST, <var>h</var> is the tree height.</p>
+</section>
+{% endif %}
+{% endblock %}
